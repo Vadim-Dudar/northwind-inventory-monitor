@@ -69,10 +69,18 @@
   }
 
   /**
-   * Updates the 3 KPI summary cards for the currently visible products.
-   * @param {Product[]} visibleProducts
+   * Updates the 3 KPI summary cards for the currently visible products,
+   * or displays placeholder dashes when data is loading or unavailable.
+   * @param {Product[] | null} visibleProducts
    */
   function renderSummary(visibleProducts) {
+    if (!visibleProducts) {
+      dom.summaryVisible.textContent = '—';
+      dom.summaryReorder.textContent = '—';
+      dom.summaryStockValue.textContent = '—';
+      return;
+    }
+
     const visibleCount = visibleProducts.length;
     let reorderCount = 0;
     let totalStockValue = 0;
@@ -219,7 +227,7 @@
     if (state.isLoading || state.errorKey) {
       dom.emptyState.hidden = true;
       dom.tableSection.hidden = true;
-      renderSummary([]);
+      renderSummary(null);
       return;
     }
 
@@ -270,7 +278,7 @@
       state.categories = categories;
       renderCategoryOptions();
     } catch (error) {
-      console.error(error);
+      console.error('Failed to load inventory:', error);
       state.errorKey = error && error.errorKey ? error.errorKey : 'errorFallback';
     } finally {
       state.isLoading = false;

@@ -18,7 +18,6 @@ function createApiError(errorKey, technicalMessage) {
   error.errorKey = errorKey;
   return error;
 }
-
 /**
  * Classifies a fetch or body-read failure into a localized API error.
  *

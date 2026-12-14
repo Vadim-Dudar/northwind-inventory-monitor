@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Inventory Monitor</title>
-  <link rel="stylesheet" href="styles.css?v=6" />
-  <script src="js/product.js" defer></script>
-  <script src="js/api.js" defer></script>
-  <script src="js/i18n.js?v=3" defer></script>
-  <script src="js/app.js?v=3" defer></script>
+  <link rel="stylesheet" href="styles.css?v=7" />
+  <script src="js/product.js?v=7" defer></script>
+  <script src="js/api.js?v=7" defer></script>
+  <script src="js/i18n.js?v=7" defer></script>
+  <script src="js/app.js?v=7" defer></script>
 </head>
 <body>
   <header class="app-header">
@@ -57,18 +57,18 @@
         <span class="section-num">1.</span>
         <span class="section-title" data-i18n="sectionOverview">Stock Overview</span>
       </h2>
-      <div class="summary-section" aria-label="Inventory summary" data-i18n-aria-label="summaryAriaLabel">
+      <div class="summary-section" role="region" aria-live="polite" aria-label="Inventory summary" data-i18n-aria-label="summaryAriaLabel">
         <article class="summary-card summary-card--sky">
           <span class="summary-label" data-i18n="summaryVisible">Visible Products</span>
-          <strong class="summary-value" id="summary-visible-count">0</strong>
+          <strong class="summary-value" id="summary-visible-count">—</strong>
         </article>
         <article class="summary-card summary-card--warning">
           <span class="summary-label" data-i18n="summaryReorder">Needs Reorder</span>
-          <strong class="summary-value" id="summary-reorder-count">0</strong>
+          <strong class="summary-value" id="summary-reorder-count">—</strong>
         </article>
         <article class="summary-card summary-card--accent">
           <span class="summary-label" data-i18n="summaryStockValue">Total Stock Value</span>
-          <strong class="summary-value" id="summary-stock-value">$0.00</strong>
+          <strong class="summary-value" id="summary-stock-value">—</strong>
         </article>
       </div>
     </section>
