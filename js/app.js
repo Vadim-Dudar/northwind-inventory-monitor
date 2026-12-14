@@ -16,6 +16,9 @@
     errorMessage: '',
   };
 
+  const SEARCH_DEBOUNCE_MS = 250;
+  let searchDebounceId = null;
+
   // DOM references
   const dom = {
     langButtons: document.querySelectorAll('.lang-btn'),
@@ -303,6 +306,10 @@
    */
   function resetFilters() {
     state.search = '';
+    if (searchDebounceId !== null) {
+      clearTimeout(searchDebounceId);
+      searchDebounceId = null;
+    }
     state.category = '';
     state.sort = 'default';
 
@@ -327,8 +334,15 @@
     });
 
     dom.searchInput.addEventListener('input', (event) => {
-      state.search = event.target.value;
-      render();
+      const value = event.target.value;
+      if (searchDebounceId !== null) {
+        clearTimeout(searchDebounceId);
+      }
+      searchDebounceId = setTimeout(() => {
+        searchDebounceId = null;
+        state.search = value;
+        render();
+      }, SEARCH_DEBOUNCE_MS);
     });
 
     dom.categorySelect.addEventListener('change', (event) => {
