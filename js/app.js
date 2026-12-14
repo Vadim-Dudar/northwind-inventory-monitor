@@ -13,11 +13,8 @@
     category: '',
     sort: 'default',
     isLoading: true,
-    errorMessage: '',
+    errorKey: '',
   };
-
-  const SEARCH_DEBOUNCE_MS = 250;
-  let searchDebounceId = null;
 
   // DOM references
   const dom = {
@@ -47,14 +44,12 @@
 
   const numberFormatter = new Intl.NumberFormat('en-US');
 
-  /**
-   * Formats a monetary amount to $X,XXX.XX.
-   * @param {number} value
-   * @returns {string}
-   */
-  function formatCurrency(value) {
-    return currencyFormatter.format(Number(value) || 0);
-  }
+  const SORT_COMPARATORS = {
+    'price-asc': (a, b) => (a.unitPrice ?? 0) - (b.unitPrice ?? 0),
+    'price-desc': (a, b) => (b.unitPrice ?? 0) - (a.unitPrice ?? 0),
+    'stock-asc': (a, b) => (a.unitsInStock ?? 0) - (b.unitsInStock ?? 0),
+    'stock-desc': (a, b) => (b.unitsInStock ?? 0) - (a.unitsInStock ?? 0),
+  };
 
   /**
    * Returns filtered and sorted products based on current state.
@@ -69,27 +64,8 @@
       return matchesName && matchesCategory;
     });
 
-    if (state.sort === 'default') {
-      return filtered;
-    }
-
-    const sorted = filtered.slice();
-    sorted.sort((a, b) => {
-      switch (state.sort) {
-        case 'price-asc':
-          return a.unitPrice - b.unitPrice;
-        case 'price-desc':
-          return b.unitPrice - a.unitPrice;
-        case 'stock-asc':
-          return a.unitsInStock - b.unitsInStock;
-        case 'stock-desc':
-          return b.unitsInStock - a.unitsInStock;
-        default:
-          return 0;
-      }
-    });
-
-    return sorted;
+    const comparator = SORT_COMPARATORS[state.sort];
+    return comparator ? filtered.slice().sort(comparator) : filtered;
   }
 
   /**
@@ -110,7 +86,7 @@
 
     dom.summaryVisible.textContent = numberFormatter.format(visibleCount);
     dom.summaryReorder.textContent = numberFormatter.format(reorderCount);
-    dom.summaryStockValue.textContent = formatCurrency(totalStockValue);
+    dom.summaryStockValue.textContent = currencyFormatter.format(totalStockValue);
   }
 
   /**
@@ -205,10 +181,12 @@
       tr.appendChild(supplierTd);
 
       // Price cell
-      tr.appendChild(createCell('colPrice', formatCurrency(product.unitPrice), 'num-col'));
+      const priceText = product.unitPrice === null ? '—' : currencyFormatter.format(product.unitPrice);
+      tr.appendChild(createCell('colPrice', priceText, 'num-col'));
 
       // In Stock cell
-      tr.appendChild(createCell('colInStock', numberFormatter.format(product.unitsInStock), 'num-col'));
+      const stockText = product.unitsInStock === null ? '—' : numberFormatter.format(product.unitsInStock);
+      tr.appendChild(createCell('colInStock', stockText, 'num-col'));
 
       // Status cell
       const statusTd = document.createElement('td');
@@ -232,13 +210,13 @@
    */
   function render() {
     dom.loadingState.hidden = !state.isLoading;
-    dom.errorState.hidden = state.isLoading || !state.errorMessage;
+    dom.errorState.hidden = state.isLoading || !state.errorKey;
 
-    if (state.errorMessage) {
-      dom.errorDetail.textContent = state.errorMessage;
+    if (state.errorKey) {
+      dom.errorDetail.textContent = t(state.lang, state.errorKey);
     }
 
-    if (state.isLoading || state.errorMessage) {
+    if (state.isLoading || state.errorKey) {
       dom.emptyState.hidden = true;
       dom.tableSection.hidden = true;
       renderSummary([]);
@@ -283,7 +261,7 @@
    */
   async function fetchInventory() {
     state.isLoading = true;
-    state.errorMessage = '';
+    state.errorKey = '';
     render();
 
     try {
@@ -292,9 +270,8 @@
       state.categories = categories;
       renderCategoryOptions();
     } catch (error) {
-      state.errorMessage = error && error.message
-        ? error.message
-        : t(state.lang, 'errorFallback');
+      console.error(error);
+      state.errorKey = error && error.errorKey ? error.errorKey : 'errorFallback';
     } finally {
       state.isLoading = false;
       render();
@@ -306,10 +283,6 @@
    */
   function resetFilters() {
     state.search = '';
-    if (searchDebounceId !== null) {
-      clearTimeout(searchDebounceId);
-      searchDebounceId = null;
-    }
     state.category = '';
     state.sort = 'default';
 
@@ -334,15 +307,8 @@
     });
 
     dom.searchInput.addEventListener('input', (event) => {
-      const value = event.target.value;
-      if (searchDebounceId !== null) {
-        clearTimeout(searchDebounceId);
-      }
-      searchDebounceId = setTimeout(() => {
-        searchDebounceId = null;
-        state.search = value;
-        render();
-      }, SEARCH_DEBOUNCE_MS);
+      state.search = event.target.value;
+      render();
     });
 
     dom.categorySelect.addEventListener('change', (event) => {

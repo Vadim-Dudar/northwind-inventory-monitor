@@ -2,6 +2,19 @@
  * Domain model representing a single inventory product from Northwind OData V4.
  * Exposed globally (no ES modules) so the app works over both HTTP and file://.
  */
+/**
+ * Converts a raw numeric field to a finite number, preserving null/undefined as null.
+ * @param {*} value
+ * @returns {number | null}
+ */
+function toNullableNumber(value) {
+  if (value === null || value === undefined || value === '') {
+    return null;
+  }
+  const num = Number(value);
+  return Number.isFinite(num) ? num : null;
+}
+
 class Product {
   /**
    * @param {Object} rawProduct - Raw product entity from Northwind OData API.
@@ -9,31 +22,29 @@ class Product {
    * @param {string} [supplierName='—'] - Resolved supplier company name.
    * @param {string} [supplierCountry=''] - Resolved supplier country.
    */
-  constructor(rawProduct, categoryName = '—', supplierName = '—', supplierCountry = '') {
-    const raw = rawProduct || {};
-
-    this.id = raw.ProductID;
-    this.name = raw.ProductName ?? '';
-    this.categoryId = raw.CategoryID;
+  constructor(rawProduct = {}, categoryName = '—', supplierName = '—', supplierCountry = '') {
+    this.id = rawProduct.ProductID;
+    this.name = rawProduct.ProductName ?? '';
     this.categoryName = categoryName;
-    this.supplierId = raw.SupplierID;
     this.supplierName = supplierName;
     this.supplierCountry = supplierCountry;
 
-    this.unitPrice = Number(raw.UnitPrice) || 0;
-    this.unitsInStock = Number(raw.UnitsInStock) || 0;
-    this.unitsOnOrder = Number(raw.UnitsOnOrder) || 0;
-    this.reorderLevel = Number(raw.ReorderLevel) || 0;
-    this.discontinued = Boolean(raw.Discontinued);
+    this.unitPrice = toNullableNumber(rawProduct.UnitPrice);
+    this.unitsInStock = toNullableNumber(rawProduct.UnitsInStock);
+    this.reorderLevel = toNullableNumber(rawProduct.ReorderLevel);
+    this.discontinued = Boolean(rawProduct.Discontinued);
   }
 
   /**
    * Returns true when an active product is at or below its reorder threshold.
-   * Discontinued products are never flagged for reorder.
+   * Discontinued products or products with unknown stock/reorder level return false.
    * @returns {boolean}
    */
   needsReorder() {
-    return !this.discontinued && this.unitsInStock <= this.reorderLevel;
+    if (this.discontinued || this.unitsInStock === null || this.reorderLevel === null) {
+      return false;
+    }
+    return this.unitsInStock <= this.reorderLevel;
   }
 
   /**
@@ -41,6 +52,9 @@ class Product {
    * @returns {number}
    */
   get stockValue() {
+    if (this.unitPrice === null || this.unitsInStock === null) {
+      return 0;
+    }
     return this.unitPrice * this.unitsInStock;
   }
 

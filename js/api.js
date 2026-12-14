@@ -20,96 +20,75 @@ function createApiError(errorKey, technicalMessage) {
 }
 
 /**
+ * Classifies a fetch or body-read failure into a localized API error.
+ *
+ * @param {unknown} error
+ * @param {AbortSignal | undefined} signal
+ * @param {string} url
+ * @param {'errorNetwork' | 'errorInvalidData'} fallbackKey
+ * @returns {Error}
+ */
+function classifyApiError(error, signal, url, fallbackKey) {
+  const isTimeout =
+    (error && (error.name === 'TimeoutError' || error.name === 'AbortError')) ||
+    Boolean(signal && signal.aborted);
+
+  if (isTimeout) {
+    return createApiError('errorTimeout', `OData request timed out after ${REQUEST_TIMEOUT_MS}ms for ${url}`);
+  }
+
+  const detail = error && error.message ? error.message : String(error);
+  const prefix = fallbackKey === 'errorInvalidData' ? 'Invalid JSON in OData response' : 'Network error while requesting';
+  return createApiError(fallbackKey, `${prefix} ${url}: ${detail}`);
+}
+
+/**
  * Fetches all pages of an OData V4 collection by following `@odata.nextLink`.
  *
  * @param {string} relativeUrl - Endpoint path and query relative to ODATA_BASE_URL.
- * @param {AbortSignal} [externalSignal] - Optional shared abort signal across collections.
+ * @param {AbortSignal} [signal] - Optional shared abort/timeout signal.
  * @returns {Promise<Array<Object>>} All collected entity records across pages.
  */
-async function fetchAllPages(relativeUrl, externalSignal) {
+async function fetchAllPages(relativeUrl, signal) {
   const results = [];
   let nextUrl = new URL(relativeUrl, ODATA_BASE_URL).toString();
 
-  const controller = new AbortController();
-  const onExternalAbort = () => controller.abort();
-
-  if (externalSignal) {
-    if (externalSignal.aborted) {
-      controller.abort();
-    } else {
-      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+  while (nextUrl) {
+    let response;
+    try {
+      response = await fetch(nextUrl, {
+        headers: { Accept: 'application/json' },
+        signal,
+      });
+    } catch (error) {
+      throw classifyApiError(error, signal, nextUrl, 'errorNetwork');
     }
-  }
 
-  const timeoutId = externalSignal
-    ? null
-    : setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-
-  try {
-    while (nextUrl) {
-      let response;
-      try {
-        response = await fetch(nextUrl, {
-          headers: {
-            Accept: 'application/json',
-          },
-          signal: controller.signal,
-        });
-      } catch (error) {
-        if ((error && error.name === 'AbortError') || controller.signal.aborted) {
-          throw createApiError(
-            'errorTimeout',
-            `OData request timed out after ${REQUEST_TIMEOUT_MS}ms for ${nextUrl}`
-          );
-        }
-        throw createApiError(
-          'errorNetwork',
-          `Network error while requesting ${nextUrl}: ${error && error.message ? error.message : String(error)}`
-        );
-      }
-
-      if (!response.ok) {
-        throw createApiError(
-          'errorHttp',
-          `OData request failed (${response.status} ${response.statusText || 'Error'}) for ${nextUrl}`
-        );
-      }
-
-      let data;
-      try {
-        data = await response.json();
-      } catch (error) {
-        if ((error && error.name === 'AbortError') || controller.signal.aborted) {
-          throw createApiError(
-            'errorTimeout',
-            `OData response body timed out after ${REQUEST_TIMEOUT_MS}ms for ${nextUrl}`
-          );
-        }
-        throw createApiError(
-          'errorInvalidData',
-          `Invalid JSON in OData response for ${nextUrl}`
-        );
-      }
-
-      if (!data || !Array.isArray(data.value)) {
-        throw createApiError(
-          'errorInvalidData',
-          `Unexpected OData response format (missing value array) for ${nextUrl}`
-        );
-      }
-
-      results.push(...data.value);
-
-      const nextLink = data['@odata.nextLink'];
-      nextUrl = nextLink ? new URL(nextLink, ODATA_BASE_URL).toString() : null;
+    if (!response.ok) {
+      throw createApiError(
+        'errorHttp',
+        `OData request failed (${response.status} ${response.statusText || 'Error'}) for ${nextUrl}`
+      );
     }
-  } finally {
-    if (timeoutId !== null) {
-      clearTimeout(timeoutId);
+
+    let data;
+    try {
+      data = await response.json();
+    } catch (error) {
+      throw classifyApiError(error, signal, nextUrl, 'errorInvalidData');
     }
-    if (externalSignal) {
-      externalSignal.removeEventListener('abort', onExternalAbort);
+
+    if (!data || !Array.isArray(data.value)) {
+      throw createApiError(
+        'errorInvalidData',
+        `Unexpected OData response format (missing value array) for ${nextUrl}`
+      );
     }
+
+    results.push(...data.value);
+
+    const nextLink = data['@odata.nextLink'];
+    nextUrl = nextLink ? new URL(nextLink, ODATA_BASE_URL).toString() : null;
   }
 
   return results;
@@ -124,28 +103,16 @@ async function fetchAllPages(relativeUrl, externalSignal) {
  * @returns {Promise<{ products: Product[], categories: string[] }>}
  */
 async function loadInventory() {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
 
-  let rawProducts;
-  let rawCategories;
-  let rawSuppliers;
-
-  try {
-    [rawProducts, rawCategories, rawSuppliers] = await Promise.all([
-      fetchAllPages(
-        'Products?$select=ProductID,ProductName,SupplierID,CategoryID,UnitPrice,UnitsInStock,UnitsOnOrder,ReorderLevel,Discontinued',
-        controller.signal
-      ),
-      fetchAllPages('Categories?$select=CategoryID,CategoryName', controller.signal),
-      fetchAllPages('Suppliers?$select=SupplierID,CompanyName,Country', controller.signal),
-    ]);
-  } catch (error) {
-    controller.abort();
-    throw error;
-  } finally {
-    clearTimeout(timeoutId);
-  }
+  const [rawProducts, rawCategories, rawSuppliers] = await Promise.all([
+    fetchAllPages(
+      'Products?$select=ProductID,ProductName,SupplierID,CategoryID,UnitPrice,UnitsInStock,ReorderLevel,Discontinued',
+      signal
+    ),
+    fetchAllPages('Categories?$select=CategoryID,CategoryName', signal),
+    fetchAllPages('Suppliers?$select=SupplierID,CompanyName,Country', signal),
+  ]);
 
   const categoryMap = new Map(
     rawCategories.map((category) => [category.CategoryID, category.CategoryName])
