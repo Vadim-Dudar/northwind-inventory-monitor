@@ -59,8 +59,8 @@ class Product {
   }
 
   /**
-   * Normalized status key for UI badges and row styling.
-   * @returns {'reorder' | 'discontinued' | 'ok'}
+   * Normalized status key for UI badges, filtering, and row styling.
+   * @returns {'reorder' | 'discontinued' | 'unknown' | 'ok'}
    */
   get statusKey() {
     if (this.needsReorder()) {
@@ -68,6 +68,9 @@ class Product {
     }
     if (this.discontinued) {
       return 'discontinued';
+    }
+    if (this.unitsInStock === null) {
+      return 'unknown';
     }
     return 'ok';
   }

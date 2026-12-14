@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Inventory Monitor</title>
-  <link rel="stylesheet" href="styles.css?v=7" />
-  <script src="js/product.js?v=7" defer></script>
-  <script src="js/api.js?v=7" defer></script>
-  <script src="js/i18n.js?v=7" defer></script>
-  <script src="js/app.js?v=7" defer></script>
+  <link rel="stylesheet" href="styles.css?v=8" />
+  <script src="js/product.js?v=8" defer></script>
+  <script src="js/api.js?v=8" defer></script>
+  <script src="js/i18n.js?v=8" defer></script>
+  <script src="js/app.js?v=8" defer></script>
 </head>
 <body>
   <header class="app-header">
@@ -107,11 +107,22 @@
             <option value="price-desc" data-i18n="sortPriceDesc">Price: High to Low</option>
             <option value="stock-asc" data-i18n="sortStockAsc">Stock: Low to High</option>
             <option value="stock-desc" data-i18n="sortStockDesc">Stock: High to Low</option>
+            <option value="status" data-i18n="sortStatus">Status: Priority</option>
           </select>
         </div>
 
         <div class="control-group control-group--actions">
           <button type="button" id="reset-btn" class="btn btn-secondary" data-i18n="resetFilters">Reset filters</button>
+        </div>
+
+        <div class="control-group control-group--statuses">
+          <span class="control-label" id="status-filter-label" data-i18n="statusFilterLabel">Show statuses</span>
+          <div
+            id="status-filter-group"
+            class="status-filter-list"
+            role="group"
+            aria-labelledby="status-filter-label"
+          ></div>
         </div>
       </div>
     </section>

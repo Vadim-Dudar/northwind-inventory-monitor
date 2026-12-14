@@ -5,6 +5,18 @@
 (function () {
   'use strict';
 
+  const STATUS_ORDER = ['reorder', 'unknown', 'ok', 'discontinued'];
+  const STATUS_PRIORITY = {
+    reorder: 0,
+    unknown: 1,
+    ok: 2,
+    discontinued: 3,
+  };
+
+  function createDefaultStatusSet() {
+    return new Set(STATUS_ORDER);
+  }
+
   const state = {
     lang: getInitialLanguage(),
     products: [],
@@ -12,6 +24,7 @@
     search: '',
     category: '',
     sort: 'default',
+    activeStatuses: createDefaultStatusSet(),
     isLoading: true,
     errorKey: '',
   };
@@ -25,6 +38,7 @@
     searchInput: document.getElementById('search-input'),
     categorySelect: document.getElementById('category-select'),
     sortSelect: document.getElementById('sort-select'),
+    statusFilterGroup: document.getElementById('status-filter-group'),
     resetBtn: document.getElementById('reset-btn'),
     loadingState: document.getElementById('loading-state'),
     errorState: document.getElementById('error-state'),
@@ -49,6 +63,7 @@
     'price-desc': (a, b) => (b.unitPrice ?? 0) - (a.unitPrice ?? 0),
     'stock-asc': (a, b) => (a.unitsInStock ?? 0) - (b.unitsInStock ?? 0),
     'stock-desc': (a, b) => (b.unitsInStock ?? 0) - (a.unitsInStock ?? 0),
+    status: (a, b) => (STATUS_PRIORITY[a.statusKey] ?? 99) - (STATUS_PRIORITY[b.statusKey] ?? 99),
   };
 
   /**
@@ -61,7 +76,8 @@
     const filtered = state.products.filter((product) => {
       const matchesName = !query || product.name.toLowerCase().includes(query);
       const matchesCategory = !state.category || product.categoryName === state.category;
-      return matchesName && matchesCategory;
+      const matchesStatus = state.activeStatuses.has(product.statusKey);
+      return matchesName && matchesCategory && matchesStatus;
     });
 
     const comparator = SORT_COMPARATORS[state.sort];
@@ -138,7 +154,7 @@
 
   /**
    * Maps Product.statusKey to i18n key and badge CSS modifier.
-   * @param {'reorder' | 'discontinued' | 'ok'} statusKey
+   * @param {'reorder' | 'discontinued' | 'unknown' | 'ok'} statusKey
    * @returns {{ i18nKey: string, badgeClass: string }}
    */
   function getStatusMeta(statusKey) {
@@ -147,9 +163,35 @@
         return { i18nKey: 'statusReorder', badgeClass: 'status-badge--reorder' };
       case 'discontinued':
         return { i18nKey: 'statusDiscontinued', badgeClass: 'status-badge--discontinued' };
+      case 'unknown':
+        return { i18nKey: 'statusUnknown', badgeClass: 'status-badge--unknown' };
       default:
         return { i18nKey: 'statusOk', badgeClass: 'status-badge--ok' };
     }
+  }
+
+  /**
+   * Renders toggleable status filter chips. The 'unknown' chip is shown only
+   * when at least one loaded product has unknown stock data.
+   */
+  function renderStatusFilters() {
+    const hasUnknown = state.products.some((product) => product.statusKey === 'unknown');
+    const keysToShow = STATUS_ORDER.filter((key) => key !== 'unknown' || hasUnknown);
+    const fragment = document.createDocumentFragment();
+
+    for (const key of keysToShow) {
+      const isActive = state.activeStatuses.has(key);
+      const meta = getStatusMeta(key);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `status-chip status-chip--${key}${isActive ? ' is-active' : ''}`;
+      btn.setAttribute('data-status', key);
+      btn.setAttribute('aria-pressed', String(isActive));
+      btn.textContent = t(state.lang, meta.i18nKey);
+      fragment.appendChild(btn);
+    }
+
+    dom.statusFilterGroup.replaceChildren(fragment);
   }
 
   /**
@@ -261,6 +303,7 @@
 
     applyStaticTranslations(state.lang);
     renderCategoryOptions();
+    renderStatusFilters();
     render();
   }
 
@@ -277,6 +320,7 @@
       state.products = products;
       state.categories = categories;
       renderCategoryOptions();
+      renderStatusFilters();
     } catch (error) {
       console.error('Failed to load inventory:', error);
       state.errorKey = error && error.errorKey ? error.errorKey : 'errorFallback';
@@ -287,17 +331,19 @@
   }
 
   /**
-   * Resets search, category, and sort filters to defaults.
+   * Resets search, category, status, and sort filters to defaults.
    */
   function resetFilters() {
     state.search = '';
     state.category = '';
     state.sort = 'default';
+    state.activeStatuses = createDefaultStatusSet();
 
     dom.searchInput.value = '';
     dom.categorySelect.value = '';
     dom.sortSelect.value = 'default';
 
+    renderStatusFilters();
     render();
   }
 
@@ -326,6 +372,26 @@
 
     dom.sortSelect.addEventListener('change', (event) => {
       state.sort = event.target.value;
+      render();
+    });
+
+    dom.statusFilterGroup.addEventListener('click', (event) => {
+      const chip = event.target.closest('.status-chip');
+      if (!chip) {
+        return;
+      }
+      const statusKey = chip.getAttribute('data-status');
+      if (!statusKey) {
+        return;
+      }
+
+      if (state.activeStatuses.has(statusKey)) {
+        state.activeStatuses.delete(statusKey);
+      } else {
+        state.activeStatuses.add(statusKey);
+      }
+
+      renderStatusFilters();
       render();
     });
 
