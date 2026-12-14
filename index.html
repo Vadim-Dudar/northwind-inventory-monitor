@@ -4,114 +4,171 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Inventory Monitor</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=6" />
   <script src="js/product.js" defer></script>
   <script src="js/api.js" defer></script>
-  <script src="js/i18n.js" defer></script>
-  <script src="js/app.js" defer></script>
+  <script src="js/i18n.js?v=3" defer></script>
+  <script src="js/app.js?v=3" defer></script>
 </head>
 <body>
   <header class="app-header">
+    <!-- Decorative pixel accents (De7 Partner cover motif) -->
+    <div class="pixel-cluster-top" aria-hidden="true">
+      <span class="px px--orange"></span>
+      <span class="px px--mauve"></span>
+      <span class="px px--pink"></span>
+      <span class="px px--lavender"></span>
+      <span class="px px--cyan"></span>
+      <span class="px px--lavender-sm"></span>
+    </div>
+    <div class="pixel-matrix-bottom" aria-hidden="true">
+      <span class="pm pm--1"></span>
+      <span class="pm pm--2"></span>
+      <span class="pm pm--3"></span>
+      <span class="pm pm--4"></span>
+      <span class="pm pm--5"></span>
+      <span class="pm pm--6"></span>
+      <span class="pm pm--7"></span>
+      <span class="pm pm--8"></span>
+      <span class="pm pm--9"></span>
+    </div>
+
     <div class="container header-inner">
+      <div class="header-brand-row">
+        <span class="cover-badge" data-i18n="coverBadge">INVENTORY SYSTEM</span>
+
+        <div class="lang-switcher" role="group" aria-label="Language switcher" data-i18n-aria-label="langSwitcherLabel">
+          <button type="button" class="lang-btn is-active" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang="ua" aria-pressed="false">UA</button>
+        </div>
+      </div>
+
       <div class="header-titles">
         <h1 class="app-title" data-i18n="appTitle">Inventory Monitor</h1>
         <p class="app-subtitle" data-i18n="appSubtitle">Northwind Stock &amp; Reorder Overview</p>
-      </div>
-      <div class="lang-switcher" role="group" aria-label="Language switcher" data-i18n-aria-label="langSwitcherLabel">
-        <button type="button" class="lang-btn is-active" data-lang="en" aria-pressed="true">EN</button>
-        <button type="button" class="lang-btn" data-lang="ua" aria-pressed="false">UA</button>
       </div>
     </div>
   </header>
 
   <main class="container app-main">
-    <!-- Summary KPI Cards -->
-    <section class="summary-section" aria-label="Inventory summary" data-i18n-aria-label="summaryAriaLabel">
-      <article class="summary-card">
-        <span class="summary-label" data-i18n="summaryVisible">Visible Products</span>
-        <strong class="summary-value" id="summary-visible-count">0</strong>
-      </article>
-      <article class="summary-card summary-card--warning">
-        <span class="summary-label" data-i18n="summaryReorder">Needs Reorder</span>
-        <strong class="summary-value" id="summary-reorder-count">0</strong>
-      </article>
-      <article class="summary-card summary-card--accent">
-        <span class="summary-label" data-i18n="summaryStockValue">Total Stock Value</span>
-        <strong class="summary-value" id="summary-stock-value">$0.00</strong>
-      </article>
-    </section>
-
-    <!-- Filter & Sort Controls -->
-    <section class="controls-section" aria-label="Filters and sorting" data-i18n-aria-label="controlsAriaLabel">
-      <div class="control-group control-group--search">
-        <label for="search-input" class="control-label" data-i18n="searchLabel">Search product</label>
-        <input
-          type="search"
-          id="search-input"
-          class="control-input"
-          placeholder="Search by product name..."
-          data-i18n-placeholder="searchPlaceholder"
-          autocomplete="off"
-        />
-      </div>
-
-      <div class="control-group">
-        <label for="category-select" class="control-label" data-i18n="categoryLabel">Category</label>
-        <select id="category-select" class="control-select">
-          <option value="" data-i18n="categoryAll">All categories</option>
-        </select>
-      </div>
-
-      <div class="control-group">
-        <label for="sort-select" class="control-label" data-i18n="sortLabel">Sort by</label>
-        <select id="sort-select" class="control-select">
-          <option value="default" data-i18n="sortDefault">Default</option>
-          <option value="price-asc" data-i18n="sortPriceAsc">Price: Low to High</option>
-          <option value="price-desc" data-i18n="sortPriceDesc">Price: High to Low</option>
-          <option value="stock-asc" data-i18n="sortStockAsc">Stock: Low to High</option>
-          <option value="stock-desc" data-i18n="sortStockDesc">Stock: High to Low</option>
-        </select>
-      </div>
-
-      <div class="control-group control-group--actions">
-        <button type="button" id="reset-btn" class="btn btn-secondary" data-i18n="resetFilters">Reset filters</button>
+    <!-- Section 1: Summary KPI Cards -->
+    <section class="page-section" aria-labelledby="heading-overview">
+      <h2 id="heading-overview" class="section-heading">
+        <span class="section-num">1.</span>
+        <span class="section-title" data-i18n="sectionOverview">Stock Overview</span>
+      </h2>
+      <div class="summary-section" aria-label="Inventory summary" data-i18n-aria-label="summaryAriaLabel">
+        <article class="summary-card summary-card--sky">
+          <span class="summary-label" data-i18n="summaryVisible">Visible Products</span>
+          <strong class="summary-value" id="summary-visible-count">0</strong>
+        </article>
+        <article class="summary-card summary-card--warning">
+          <span class="summary-label" data-i18n="summaryReorder">Needs Reorder</span>
+          <strong class="summary-value" id="summary-reorder-count">0</strong>
+        </article>
+        <article class="summary-card summary-card--accent">
+          <span class="summary-label" data-i18n="summaryStockValue">Total Stock Value</span>
+          <strong class="summary-value" id="summary-stock-value">$0.00</strong>
+        </article>
       </div>
     </section>
 
-    <!-- Loading State -->
-    <section id="loading-state" class="state-panel" role="status" aria-live="polite">
-      <div class="spinner" aria-hidden="true"></div>
-      <p class="state-message" data-i18n="loadingMessage">Loading inventory data...</p>
+    <!-- Section 2: Filter & Sort Controls -->
+    <section class="page-section" aria-labelledby="heading-controls">
+      <h2 id="heading-controls" class="section-heading">
+        <span class="section-num">2.</span>
+        <span class="section-title" data-i18n="sectionControls">Filters &amp; Sorting</span>
+      </h2>
+      <div class="controls-section" aria-label="Filters and sorting" data-i18n-aria-label="controlsAriaLabel">
+        <div class="control-group control-group--search">
+          <label for="search-input" class="control-label" data-i18n="searchLabel">Search product</label>
+          <input
+            type="search"
+            id="search-input"
+            class="control-input"
+            placeholder="Search by product name..."
+            data-i18n-placeholder="searchPlaceholder"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="control-group">
+          <label for="category-select" class="control-label" data-i18n="categoryLabel">Category</label>
+          <select id="category-select" class="control-select">
+            <option value="" data-i18n="categoryAll">All categories</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="sort-select" class="control-label" data-i18n="sortLabel">Sort by</label>
+          <select id="sort-select" class="control-select">
+            <option value="default" data-i18n="sortDefault">Default</option>
+            <option value="price-asc" data-i18n="sortPriceAsc">Price: Low to High</option>
+            <option value="price-desc" data-i18n="sortPriceDesc">Price: High to Low</option>
+            <option value="stock-asc" data-i18n="sortStockAsc">Stock: Low to High</option>
+            <option value="stock-desc" data-i18n="sortStockDesc">Stock: High to Low</option>
+          </select>
+        </div>
+
+        <div class="control-group control-group--actions">
+          <button type="button" id="reset-btn" class="btn btn-secondary" data-i18n="resetFilters">Reset filters</button>
+        </div>
+      </div>
     </section>
 
-    <!-- Error State -->
-    <section id="error-state" class="state-panel state-panel--error" role="alert" hidden>
-      <p class="state-title" data-i18n="errorTitle">Failed to load inventory</p>
-      <p class="state-message" id="error-detail"></p>
-      <button type="button" id="retry-btn" class="btn btn-primary" data-i18n="retryButton">Retry</button>
-    </section>
+    <!-- Section 3: Inventory Table & States -->
+    <section class="page-section" aria-labelledby="heading-inventory">
+      <h2 id="heading-inventory" class="section-heading">
+        <span class="section-num">3.</span>
+        <span class="section-title" data-i18n="sectionInventory">Product Catalog</span>
+      </h2>
 
-    <!-- Empty State -->
-    <section id="empty-state" class="state-panel" hidden>
-      <p class="state-message" data-i18n="emptyMessage">No products match the current filters.</p>
-    </section>
+      <!-- Loading State (shown only during actual API fetch) -->
+      <div id="loading-state" class="state-panel" role="status" aria-live="polite">
+        <div class="preloader-emblem preloader-emblem--inline" aria-hidden="true">
+          <div class="preloader-frame">
+            <span class="pl-px pl-px--1"></span>
+            <span class="pl-px pl-px--2"></span>
+            <span class="pl-px pl-px--3"></span>
+            <span class="pl-px pl-px--4"></span>
+            <span class="pl-px pl-px--5"></span>
+            <span class="pl-px pl-px--6"></span>
+            <span class="pl-px pl-px--7"></span>
+            <span class="pl-px pl-px--8"></span>
+          </div>
+        </div>
+        <p class="state-message" data-i18n="loadingMessage">Loading inventory data...</p>
+      </div>
 
-    <!-- Inventory Table -->
-    <section id="table-section" class="table-section" hidden>
-      <div class="table-wrapper">
-        <table class="inventory-table">
-          <thead>
-            <tr>
-              <th scope="col" data-i18n="colName">Name</th>
-              <th scope="col" data-i18n="colCategory">Category</th>
-              <th scope="col" data-i18n="colSupplier">Supplier</th>
-              <th scope="col" class="num-col" data-i18n="colPrice">Price</th>
-              <th scope="col" class="num-col" data-i18n="colInStock">In Stock</th>
-              <th scope="col" data-i18n="colStatus">Status</th>
-            </tr>
-          </thead>
-          <tbody id="inventory-tbody"></tbody>
-        </table>
+      <!-- Error State -->
+      <div id="error-state" class="state-panel state-panel--error" role="alert" hidden>
+        <p class="state-title" data-i18n="errorTitle">Failed to load inventory</p>
+        <p class="state-message" id="error-detail"></p>
+        <button type="button" id="retry-btn" class="btn btn-primary" data-i18n="retryButton">Retry</button>
+      </div>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="state-panel" hidden>
+        <p class="state-message" data-i18n="emptyMessage">No products match the current filters.</p>
+      </div>
+
+      <!-- Inventory Table -->
+      <div id="table-section" class="table-section" hidden>
+        <div class="table-wrapper">
+          <table class="inventory-table">
+            <thead>
+              <tr>
+                <th scope="col" data-i18n="colName">Name</th>
+                <th scope="col" data-i18n="colCategory">Category</th>
+                <th scope="col" data-i18n="colSupplier">Supplier</th>
+                <th scope="col" class="num-col" data-i18n="colPrice">Price</th>
+                <th scope="col" class="num-col" data-i18n="colInStock">In Stock</th>
+                <th scope="col" data-i18n="colStatus">Status</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-tbody"></tbody>
+          </table>
+        </div>
       </div>
     </section>
   </main>

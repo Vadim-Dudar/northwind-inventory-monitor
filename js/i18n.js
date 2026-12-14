@@ -7,8 +7,12 @@ const I18N_STORAGE_KEY = 'inventory_monitor_lang';
 const TRANSLATIONS = {
   en: {
     pageTitle: 'Inventory Monitor',
+    coverBadge: 'INVENTORY SYSTEM',
     appTitle: 'Inventory Monitor',
     appSubtitle: 'Northwind Stock & Reorder Overview',
+    sectionOverview: 'Stock Overview',
+    sectionControls: 'Filters & Sorting',
+    sectionInventory: 'Product Catalog',
     langSwitcherLabel: 'Language switcher',
     summaryAriaLabel: 'Inventory summary',
     controlsAriaLabel: 'Filters and sorting',
@@ -43,8 +47,12 @@ const TRANSLATIONS = {
   },
   ua: {
     pageTitle: 'Монітор складських залишків',
+    coverBadge: 'СИСТЕМА ОБЛІКУ',
     appTitle: 'Монітор складських залишків',
     appSubtitle: 'Огляд запасів та дозамовлень Northwind',
+    sectionOverview: 'Огляд залишків',
+    sectionControls: 'Фільтри та сортування',
+    sectionInventory: 'Каталог товарів',
     langSwitcherLabel: 'Перемикач мови',
     summaryAriaLabel: 'Зведення по складу',
     controlsAriaLabel: 'Фільтри та сортування',
