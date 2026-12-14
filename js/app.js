@@ -5,6 +5,18 @@
 (function () {
   'use strict';
 
+  const STATUS_ORDER = ['reorder', 'unknown', 'ok', 'discontinued'];
+  const STATUS_PRIORITY = {
+    reorder: 0,
+    unknown: 1,
+    ok: 2,
+    discontinued: 3,
+  };
+
+  function createDefaultStatusSet() {
+    return new Set(STATUS_ORDER);
+  }
+
   const state = {
     lang: getInitialLanguage(),
     products: [],
@@ -12,6 +24,7 @@
     search: '',
     category: '',
     sort: 'default',
+    activeStatuses: createDefaultStatusSet(),
     isLoading: true,
     errorKey: '',
   };
@@ -25,6 +38,10 @@
     searchInput: document.getElementById('search-input'),
     categorySelect: document.getElementById('category-select'),
     sortSelect: document.getElementById('sort-select'),
+    statusDropdown: document.getElementById('status-dropdown'),
+    statusDropdownBtn: document.getElementById('status-dropdown-btn'),
+    statusDropdownText: document.getElementById('status-dropdown-text'),
+    statusDropdownMenu: document.getElementById('status-dropdown-menu'),
     resetBtn: document.getElementById('reset-btn'),
     loadingState: document.getElementById('loading-state'),
     errorState: document.getElementById('error-state'),
@@ -49,6 +66,7 @@
     'price-desc': (a, b) => (b.unitPrice ?? 0) - (a.unitPrice ?? 0),
     'stock-asc': (a, b) => (a.unitsInStock ?? 0) - (b.unitsInStock ?? 0),
     'stock-desc': (a, b) => (b.unitsInStock ?? 0) - (a.unitsInStock ?? 0),
+    status: (a, b) => (STATUS_PRIORITY[a.statusKey] ?? 99) - (STATUS_PRIORITY[b.statusKey] ?? 99),
   };
 
   /**
@@ -61,7 +79,8 @@
     const filtered = state.products.filter((product) => {
       const matchesName = !query || product.name.toLowerCase().includes(query);
       const matchesCategory = !state.category || product.categoryName === state.category;
-      return matchesName && matchesCategory;
+      const matchesStatus = state.activeStatuses.has(product.statusKey);
+      return matchesName && matchesCategory && matchesStatus;
     });
 
     const comparator = SORT_COMPARATORS[state.sort];
@@ -138,7 +157,7 @@
 
   /**
    * Maps Product.statusKey to i18n key and badge CSS modifier.
-   * @param {'reorder' | 'discontinued' | 'ok'} statusKey
+   * @param {'reorder' | 'discontinued' | 'unknown' | 'ok'} statusKey
    * @returns {{ i18nKey: string, badgeClass: string }}
    */
   function getStatusMeta(statusKey) {
@@ -147,9 +166,81 @@
         return { i18nKey: 'statusReorder', badgeClass: 'status-badge--reorder' };
       case 'discontinued':
         return { i18nKey: 'statusDiscontinued', badgeClass: 'status-badge--discontinued' };
+      case 'unknown':
+        return { i18nKey: 'statusUnknown', badgeClass: 'status-badge--unknown' };
       default:
         return { i18nKey: 'statusOk', badgeClass: 'status-badge--ok' };
     }
+  }
+
+  /**
+   * Returns status keys that should appear in the status filter dropdown.
+   * The 'unknown' status is included only when present in loaded products.
+   * @returns {string[]}
+   */
+  function getAvailableStatusKeys() {
+    const hasUnknown = state.products.some((product) => product.statusKey === 'unknown');
+    return STATUS_ORDER.filter((key) => key !== 'unknown' || hasUnknown);
+  }
+
+  /**
+   * Opens or closes the status multi-select dropdown menu.
+   * @param {boolean} isOpen
+   */
+  function setStatusDropdownOpen(isOpen) {
+    dom.statusDropdownMenu.hidden = !isOpen;
+    dom.statusDropdownBtn.setAttribute('aria-expanded', String(isOpen));
+  }
+
+  /**
+   * Updates the summary text inside the status dropdown trigger button.
+   */
+  function updateStatusDropdownText() {
+    const availableKeys = getAvailableStatusKeys();
+    const selectedKeys = availableKeys.filter((key) => state.activeStatuses.has(key));
+
+    if (selectedKeys.length === availableKeys.length) {
+      dom.statusDropdownText.textContent = t(state.lang, 'statusAll');
+    } else if (selectedKeys.length === 0) {
+      dom.statusDropdownText.textContent = t(state.lang, 'statusNone');
+    } else if (selectedKeys.length === 1) {
+      dom.statusDropdownText.textContent = t(state.lang, getStatusMeta(selectedKeys[0]).i18nKey);
+    } else {
+      dom.statusDropdownText.textContent = t(state.lang, 'statusSelectedCount')
+        .replace('{count}', String(selectedKeys.length))
+        .replace('{total}', String(availableKeys.length));
+    }
+  }
+
+  /**
+   * Renders checkbox options inside the status filter dropdown menu.
+   */
+  function renderStatusFilters() {
+    const keysToShow = getAvailableStatusKeys();
+    const fragment = document.createDocumentFragment();
+
+    for (const key of keysToShow) {
+      const meta = getStatusMeta(key);
+      const label = document.createElement('label');
+      label.className = 'status-dropdown-option';
+
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.className = 'status-dropdown-checkbox';
+      checkbox.value = key;
+      checkbox.checked = state.activeStatuses.has(key);
+
+      const badge = document.createElement('span');
+      badge.className = `status-badge ${meta.badgeClass}`;
+      badge.textContent = t(state.lang, meta.i18nKey);
+
+      label.appendChild(checkbox);
+      label.appendChild(badge);
+      fragment.appendChild(label);
+    }
+
+    dom.statusDropdownMenu.replaceChildren(fragment);
+    updateStatusDropdownText();
   }
 
   /**
@@ -261,6 +352,7 @@
 
     applyStaticTranslations(state.lang);
     renderCategoryOptions();
+    renderStatusFilters();
     render();
   }
 
@@ -277,6 +369,7 @@
       state.products = products;
       state.categories = categories;
       renderCategoryOptions();
+      renderStatusFilters();
     } catch (error) {
       console.error('Failed to load inventory:', error);
       state.errorKey = error && error.errorKey ? error.errorKey : 'errorFallback';
@@ -287,17 +380,20 @@
   }
 
   /**
-   * Resets search, category, and sort filters to defaults.
+   * Resets search, category, status, and sort filters to defaults.
    */
   function resetFilters() {
     state.search = '';
     state.category = '';
     state.sort = 'default';
+    state.activeStatuses = createDefaultStatusSet();
 
     dom.searchInput.value = '';
     dom.categorySelect.value = '';
     dom.sortSelect.value = 'default';
 
+    setStatusDropdownOpen(false);
+    renderStatusFilters();
     render();
   }
 
@@ -327,6 +423,40 @@
     dom.sortSelect.addEventListener('change', (event) => {
       state.sort = event.target.value;
       render();
+    });
+
+    dom.statusDropdownBtn.addEventListener('click', () => {
+      const isOpen = dom.statusDropdownBtn.getAttribute('aria-expanded') === 'true';
+      setStatusDropdownOpen(!isOpen);
+    });
+
+    dom.statusDropdownMenu.addEventListener('change', (event) => {
+      const checkbox = event.target.closest('.status-dropdown-checkbox');
+      if (!checkbox) {
+        return;
+      }
+      const statusKey = checkbox.value;
+      if (checkbox.checked) {
+        state.activeStatuses.add(statusKey);
+      } else {
+        state.activeStatuses.delete(statusKey);
+      }
+
+      updateStatusDropdownText();
+      render();
+    });
+
+    document.addEventListener('click', (event) => {
+      if (!dom.statusDropdown.contains(event.target)) {
+        setStatusDropdownOpen(false);
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !dom.statusDropdownMenu.hidden) {
+        setStatusDropdownOpen(false);
+        dom.statusDropdownBtn.focus();
+      }
     });
 
     dom.resetBtn.addEventListener('click', resetFilters);

@@ -38,6 +38,11 @@
   --color-muted-bg: #f1f3fd;
   --color-muted-border: #cbe1f3;
 
+  --color-unknown-text: #7c4a03;
+  --color-unknown-bg: #fef7e6;
+  --color-unknown-border: #f3d28a;
+  --color-unknown-dot: #d97706;
+
   --color-danger: #9f1239;
   --color-danger-bg: #fff1f2;
   --color-danger-border: #fecdd3;
@@ -330,7 +335,8 @@ body {
 
 .btn:focus-visible,
 .control-input:focus-visible,
-.control-select:focus-visible {
+.control-select:focus-visible,
+.status-dropdown-checkbox:focus-visible {
   outline: 2px solid var(--de7-cyan);
   outline-offset: 2px;
 }
@@ -478,8 +484,8 @@ body {
   border-radius: var(--radius-sm);
   padding: 1.1rem 1.25rem;
   display: grid;
-  grid-template-columns: 2fr 1.25fr 1.25fr auto;
-  gap: 1rem;
+  grid-template-columns: minmax(170px, 1.7fr) minmax(135px, 1.05fr) minmax(145px, 1.1fr) minmax(145px, 1.1fr) auto;
+  gap: 0.85rem;
   align-items: end;
 }
 
@@ -488,6 +494,92 @@ body {
   flex-direction: column;
   gap: 0.35rem;
   min-width: 0;
+}
+
+/* Status Multi-Select Dropdown */
+.status-dropdown {
+  position: relative;
+  width: 100%;
+}
+
+.status-dropdown-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.status-dropdown-trigger[aria-expanded="true"] {
+  border-color: var(--de7-info-blue);
+  box-shadow: 0 0 0 2px rgba(56, 179, 255, 0.2);
+}
+
+.status-dropdown-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status-dropdown-caret {
+  width: 0;
+  height: 0;
+  flex-shrink: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid var(--de7-brand-blue);
+  transition: transform 0.15s ease;
+}
+
+.status-dropdown-trigger[aria-expanded="true"] .status-dropdown-caret {
+  transform: rotate(180deg);
+}
+
+.status-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 100%;
+  width: max-content;
+  max-width: min(260px, 90vw);
+  z-index: 30;
+  background-color: var(--de7-white);
+  border: 1px solid var(--de7-ice-blue);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  padding: 0.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.status-dropdown-menu[hidden] {
+  display: none;
+}
+
+.status-dropdown-option {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.4rem 0.55rem;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.12s ease;
+}
+
+.status-dropdown-option:hover {
+  background-color: var(--de7-zebra);
+}
+
+.status-dropdown-checkbox {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--de7-brand-blue);
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
 .control-label {
@@ -741,16 +833,25 @@ body {
   color: var(--de7-cyan);
 }
 
+.status-badge--unknown {
+  background-color: var(--color-unknown-bg);
+  color: var(--color-unknown-text);
+  border: 1px solid var(--color-unknown-border);
+}
+
+.status-badge--unknown::before {
+  color: var(--color-unknown-dot);
+}
+
 /* ==========================================================================
    Tablet breakpoint
    ========================================================================== */
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .controls-section {
     grid-template-columns: 1fr 1fr;
   }
 
-  .control-group--search,
-  .control-group--actions {
+  .control-group--search {
     grid-column: 1 / -1;
   }
 

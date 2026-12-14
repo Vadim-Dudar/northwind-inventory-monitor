@@ -1,0 +1,11 @@
+{
+  "require-commit-on-change": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/check-uncommitted.ps1",
+        "timeout": 10
+      }
+    ]
+  }
+}
