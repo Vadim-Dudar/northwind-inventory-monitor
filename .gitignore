@@ -1,0 +1,14 @@
+# Task specification PDF
+*.pdf
+
+# AI coding assistants & local tooling
+.commandcode/
+.opencode/
+opencode.json
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
