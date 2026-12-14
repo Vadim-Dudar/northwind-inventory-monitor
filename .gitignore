@@ -5,6 +5,8 @@
 .commandcode/
 .opencode/
 opencode.json
+AGENTS.md
+.agents/
 
 # OS and editor files
 .DS_Store

@@ -13,7 +13,7 @@
     category: '',
     sort: 'default',
     isLoading: true,
-    errorMessage: '',
+    errorKey: '',
   };
 
   // DOM references
@@ -90,10 +90,18 @@
   }
 
   /**
-   * Updates the 3 KPI summary cards for the currently visible products.
-   * @param {Product[]} visibleProducts
+   * Updates the 3 KPI summary cards for the currently visible products,
+   * or displays placeholder dashes when data is loading or unavailable.
+   * @param {Product[] | null} visibleProducts
    */
   function renderSummary(visibleProducts) {
+    if (!visibleProducts) {
+      dom.summaryVisible.textContent = '—';
+      dom.summaryReorder.textContent = '—';
+      dom.summaryStockValue.textContent = '—';
+      return;
+    }
+
     const visibleCount = visibleProducts.length;
     let reorderCount = 0;
     let totalStockValue = 0;
@@ -229,16 +237,16 @@
    */
   function render() {
     dom.loadingState.hidden = !state.isLoading;
-    dom.errorState.hidden = state.isLoading || !state.errorMessage;
+    dom.errorState.hidden = state.isLoading || !state.errorKey;
 
-    if (state.errorMessage) {
-      dom.errorDetail.textContent = state.errorMessage;
+    if (state.errorKey) {
+      dom.errorDetail.textContent = t(state.lang, state.errorKey);
     }
 
-    if (state.isLoading || state.errorMessage) {
+    if (state.isLoading || state.errorKey) {
       dom.emptyState.hidden = true;
       dom.tableSection.hidden = true;
-      renderSummary([]);
+      renderSummary(null);
       return;
     }
 
@@ -280,7 +288,7 @@
    */
   async function fetchInventory() {
     state.isLoading = true;
-    state.errorMessage = '';
+    state.errorKey = '';
     render();
 
     try {
@@ -289,9 +297,8 @@
       state.categories = categories;
       renderCategoryOptions();
     } catch (error) {
-      state.errorMessage = error && error.message
-        ? error.message
-        : t(state.lang, 'errorFallback');
+      console.error('Failed to load inventory:', error);
+      state.errorKey = error && error.errorKey ? error.errorKey : 'errorFallback';
     } finally {
       state.isLoading = false;
       render();

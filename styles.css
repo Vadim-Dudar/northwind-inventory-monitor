@@ -343,7 +343,7 @@ body {
 .cover-badge {
   display: inline-block;
   background-color: var(--de7-cyan);
-  color: var(--de7-white);
+  color: var(--de7-cover-navy);
   font-family: var(--font-sans);
   font-size: 0.72rem;
   font-weight: 700;
@@ -763,13 +763,7 @@ body {
    Mobile breakpoint (tested down to 375px with zero horizontal overflow)
    ========================================================================== */
 @media (max-width: 640px) {
-  .pixel-cluster-top {
-    top: 72px;
-    right: 6px;
-    width: 110px;
-    opacity: 0.45;
-  }
-
+  .pixel-cluster-top,
   .pixel-matrix-bottom {
     display: none;
   }
