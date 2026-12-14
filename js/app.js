@@ -44,14 +44,12 @@
 
   const numberFormatter = new Intl.NumberFormat('en-US');
 
-  /**
-   * Formats a monetary amount to $X,XXX.XX.
-   * @param {number} value
-   * @returns {string}
-   */
-  function formatCurrency(value) {
-    return currencyFormatter.format(Number(value) || 0);
-  }
+  const SORT_COMPARATORS = {
+    'price-asc': (a, b) => (a.unitPrice ?? 0) - (b.unitPrice ?? 0),
+    'price-desc': (a, b) => (b.unitPrice ?? 0) - (a.unitPrice ?? 0),
+    'stock-asc': (a, b) => (a.unitsInStock ?? 0) - (b.unitsInStock ?? 0),
+    'stock-desc': (a, b) => (b.unitsInStock ?? 0) - (a.unitsInStock ?? 0),
+  };
 
   /**
    * Returns filtered and sorted products based on current state.
@@ -66,27 +64,8 @@
       return matchesName && matchesCategory;
     });
 
-    if (state.sort === 'default') {
-      return filtered;
-    }
-
-    const sorted = filtered.slice();
-    sorted.sort((a, b) => {
-      switch (state.sort) {
-        case 'price-asc':
-          return a.unitPrice - b.unitPrice;
-        case 'price-desc':
-          return b.unitPrice - a.unitPrice;
-        case 'stock-asc':
-          return a.unitsInStock - b.unitsInStock;
-        case 'stock-desc':
-          return b.unitsInStock - a.unitsInStock;
-        default:
-          return 0;
-      }
-    });
-
-    return sorted;
+    const comparator = SORT_COMPARATORS[state.sort];
+    return comparator ? filtered.slice().sort(comparator) : filtered;
   }
 
   /**
@@ -115,7 +94,7 @@
 
     dom.summaryVisible.textContent = numberFormatter.format(visibleCount);
     dom.summaryReorder.textContent = numberFormatter.format(reorderCount);
-    dom.summaryStockValue.textContent = formatCurrency(totalStockValue);
+    dom.summaryStockValue.textContent = currencyFormatter.format(totalStockValue);
   }
 
   /**
@@ -210,10 +189,12 @@
       tr.appendChild(supplierTd);
 
       // Price cell
-      tr.appendChild(createCell('colPrice', formatCurrency(product.unitPrice), 'num-col'));
+      const priceText = product.unitPrice === null ? '—' : currencyFormatter.format(product.unitPrice);
+      tr.appendChild(createCell('colPrice', priceText, 'num-col'));
 
       // In Stock cell
-      tr.appendChild(createCell('colInStock', numberFormatter.format(product.unitsInStock), 'num-col'));
+      const stockText = product.unitsInStock === null ? '—' : numberFormatter.format(product.unitsInStock);
+      tr.appendChild(createCell('colInStock', stockText, 'num-col'));
 
       // Status cell
       const statusTd = document.createElement('td');
