@@ -62,11 +62,6 @@ northwind-inventory-monitor/
      ```
    Після запуску відкрийте `http://localhost:3000` (для `serve`) або `http://localhost:8000` (для Python) у браузері.
 
-## Демо (GitHub Pages)
-
-Застосунок розгорнуто на GitHub Pages (публікація з гілки `main`):
-https://vadim-dudar.github.io/northwind-inventory-monitor/
-
 ## Витрачений час
 
 - Ініціалізація репозиторію, проєктування структури та реалізація шару даних (`Product`, OData V4 API з пагінацією): ~35 хв.
