@@ -38,7 +38,10 @@
     searchInput: document.getElementById('search-input'),
     categorySelect: document.getElementById('category-select'),
     sortSelect: document.getElementById('sort-select'),
-    statusFilterGroup: document.getElementById('status-filter-group'),
+    statusDropdown: document.getElementById('status-dropdown'),
+    statusDropdownBtn: document.getElementById('status-dropdown-btn'),
+    statusDropdownText: document.getElementById('status-dropdown-text'),
+    statusDropdownMenu: document.getElementById('status-dropdown-menu'),
     resetBtn: document.getElementById('reset-btn'),
     loadingState: document.getElementById('loading-state'),
     errorState: document.getElementById('error-state'),
@@ -171,27 +174,73 @@
   }
 
   /**
-   * Renders toggleable status filter chips. The 'unknown' chip is shown only
-   * when at least one loaded product has unknown stock data.
+   * Returns status keys that should appear in the status filter dropdown.
+   * The 'unknown' status is included only when present in loaded products.
+   * @returns {string[]}
+   */
+  function getAvailableStatusKeys() {
+    const hasUnknown = state.products.some((product) => product.statusKey === 'unknown');
+    return STATUS_ORDER.filter((key) => key !== 'unknown' || hasUnknown);
+  }
+
+  /**
+   * Opens or closes the status multi-select dropdown menu.
+   * @param {boolean} isOpen
+   */
+  function setStatusDropdownOpen(isOpen) {
+    dom.statusDropdownMenu.hidden = !isOpen;
+    dom.statusDropdownBtn.setAttribute('aria-expanded', String(isOpen));
+  }
+
+  /**
+   * Updates the summary text inside the status dropdown trigger button.
+   */
+  function updateStatusDropdownText() {
+    const availableKeys = getAvailableStatusKeys();
+    const selectedKeys = availableKeys.filter((key) => state.activeStatuses.has(key));
+
+    if (selectedKeys.length === availableKeys.length) {
+      dom.statusDropdownText.textContent = t(state.lang, 'statusAll');
+    } else if (selectedKeys.length === 0) {
+      dom.statusDropdownText.textContent = t(state.lang, 'statusNone');
+    } else if (selectedKeys.length === 1) {
+      dom.statusDropdownText.textContent = t(state.lang, getStatusMeta(selectedKeys[0]).i18nKey);
+    } else {
+      dom.statusDropdownText.textContent = t(state.lang, 'statusSelectedCount')
+        .replace('{count}', String(selectedKeys.length))
+        .replace('{total}', String(availableKeys.length));
+    }
+  }
+
+  /**
+   * Renders checkbox options inside the status filter dropdown menu.
    */
   function renderStatusFilters() {
-    const hasUnknown = state.products.some((product) => product.statusKey === 'unknown');
-    const keysToShow = STATUS_ORDER.filter((key) => key !== 'unknown' || hasUnknown);
+    const keysToShow = getAvailableStatusKeys();
     const fragment = document.createDocumentFragment();
 
     for (const key of keysToShow) {
-      const isActive = state.activeStatuses.has(key);
       const meta = getStatusMeta(key);
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `status-chip status-chip--${key}${isActive ? ' is-active' : ''}`;
-      btn.setAttribute('data-status', key);
-      btn.setAttribute('aria-pressed', String(isActive));
-      btn.textContent = t(state.lang, meta.i18nKey);
-      fragment.appendChild(btn);
+      const label = document.createElement('label');
+      label.className = 'status-dropdown-option';
+
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.className = 'status-dropdown-checkbox';
+      checkbox.value = key;
+      checkbox.checked = state.activeStatuses.has(key);
+
+      const badge = document.createElement('span');
+      badge.className = `status-badge ${meta.badgeClass}`;
+      badge.textContent = t(state.lang, meta.i18nKey);
+
+      label.appendChild(checkbox);
+      label.appendChild(badge);
+      fragment.appendChild(label);
     }
 
-    dom.statusFilterGroup.replaceChildren(fragment);
+    dom.statusDropdownMenu.replaceChildren(fragment);
+    updateStatusDropdownText();
   }
 
   /**
@@ -343,6 +392,7 @@
     dom.categorySelect.value = '';
     dom.sortSelect.value = 'default';
 
+    setStatusDropdownOpen(false);
     renderStatusFilters();
     render();
   }
@@ -375,24 +425,38 @@
       render();
     });
 
-    dom.statusFilterGroup.addEventListener('click', (event) => {
-      const chip = event.target.closest('.status-chip');
-      if (!chip) {
-        return;
-      }
-      const statusKey = chip.getAttribute('data-status');
-      if (!statusKey) {
-        return;
-      }
+    dom.statusDropdownBtn.addEventListener('click', () => {
+      const isOpen = dom.statusDropdownBtn.getAttribute('aria-expanded') === 'true';
+      setStatusDropdownOpen(!isOpen);
+    });
 
-      if (state.activeStatuses.has(statusKey)) {
-        state.activeStatuses.delete(statusKey);
-      } else {
+    dom.statusDropdownMenu.addEventListener('change', (event) => {
+      const checkbox = event.target.closest('.status-dropdown-checkbox');
+      if (!checkbox) {
+        return;
+      }
+      const statusKey = checkbox.value;
+      if (checkbox.checked) {
         state.activeStatuses.add(statusKey);
+      } else {
+        state.activeStatuses.delete(statusKey);
       }
 
-      renderStatusFilters();
+      updateStatusDropdownText();
       render();
+    });
+
+    document.addEventListener('click', (event) => {
+      if (!dom.statusDropdown.contains(event.target)) {
+        setStatusDropdownOpen(false);
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !dom.statusDropdownMenu.hidden) {
+        setStatusDropdownOpen(false);
+        dom.statusDropdownBtn.focus();
+      }
     });
 
     dom.resetBtn.addEventListener('click', resetFilters);

@@ -336,7 +336,7 @@ body {
 .btn:focus-visible,
 .control-input:focus-visible,
 .control-select:focus-visible,
-.status-chip:focus-visible {
+.status-dropdown-checkbox:focus-visible {
   outline: 2px solid var(--de7-cyan);
   outline-offset: 2px;
 }
@@ -484,8 +484,8 @@ body {
   border-radius: var(--radius-sm);
   padding: 1.1rem 1.25rem;
   display: grid;
-  grid-template-columns: 2fr 1.25fr 1.25fr auto;
-  gap: 1rem;
+  grid-template-columns: minmax(170px, 1.7fr) minmax(135px, 1.05fr) minmax(145px, 1.1fr) minmax(145px, 1.1fr) auto;
+  gap: 0.85rem;
   align-items: end;
 }
 
@@ -496,100 +496,90 @@ body {
   min-width: 0;
 }
 
-.control-group--statuses {
-  grid-column: 1 / -1;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--de7-ice-blue);
-  gap: 0.5rem;
+/* Status Multi-Select Dropdown */
+.status-dropdown {
+  position: relative;
+  width: 100%;
 }
 
-.status-filter-list {
+.status-dropdown-trigger {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.status-chip {
-  appearance: none;
-  display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.35rem 0.75rem;
-  border-radius: var(--radius-xs);
-  border: 1px solid var(--de7-ice-blue);
-  background-color: var(--de7-white);
-  color: var(--de7-muted-indigo);
-  font-family: inherit;
-  font-size: 0.8rem;
-  font-weight: 700;
-  line-height: 1.2;
+  justify-content: space-between;
+  gap: 0.5rem;
+  text-align: left;
   cursor: pointer;
+}
+
+.status-dropdown-trigger[aria-expanded="true"] {
+  border-color: var(--de7-info-blue);
+  box-shadow: 0 0 0 2px rgba(56, 179, 255, 0.2);
+}
+
+.status-dropdown-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
 }
 
-.status-chip::before {
-  content: "■";
-  font-size: 0.55rem;
-  line-height: 1;
+.status-dropdown-caret {
+  width: 0;
+  height: 0;
+  flex-shrink: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid var(--de7-brand-blue);
+  transition: transform 0.15s ease;
 }
 
-.status-chip[aria-pressed="false"] {
-  background-color: rgba(255, 255, 255, 0.55);
-  border-style: dashed;
-  border-color: var(--de7-ice-blue);
-  color: var(--de7-muted-indigo);
-  opacity: 0.62;
-  text-decoration: line-through;
+.status-dropdown-trigger[aria-expanded="true"] .status-dropdown-caret {
+  transform: rotate(180deg);
 }
 
-.status-chip[aria-pressed="false"]::before {
-  content: "□";
-  color: var(--de7-muted-indigo);
-}
-
-.status-chip:hover {
-  opacity: 1;
-}
-
-.status-chip--reorder.is-active {
+.status-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 100%;
+  width: max-content;
+  max-width: min(260px, 90vw);
+  z-index: 30;
   background-color: var(--de7-white);
-  color: var(--de7-brand-blue);
-  border-color: var(--de7-px-orange);
+  border: 1px solid var(--de7-ice-blue);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  padding: 0.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
 }
 
-.status-chip--reorder.is-active::before {
-  color: var(--de7-px-orange);
+.status-dropdown-menu[hidden] {
+  display: none;
 }
 
-.status-chip--ok.is-active {
-  background-color: var(--color-ok-bg);
-  color: var(--color-ok);
-  border-color: var(--color-ok-border);
+.status-dropdown-option {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.4rem 0.55rem;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.12s ease;
 }
 
-.status-chip--ok.is-active::before {
-  color: var(--de7-cyan);
+.status-dropdown-option:hover {
+  background-color: var(--de7-zebra);
 }
 
-.status-chip--discontinued.is-active {
-  background-color: var(--color-muted-bg);
-  color: var(--color-muted-text);
-  border-color: var(--color-muted-border);
-}
-
-.status-chip--discontinued.is-active::before {
-  color: var(--de7-muted-indigo);
-}
-
-.status-chip--unknown.is-active {
-  background-color: var(--color-unknown-bg);
-  color: var(--color-unknown-text);
-  border-color: var(--color-unknown-border);
-}
-
-.status-chip--unknown.is-active::before {
-  color: var(--color-unknown-dot);
+.status-dropdown-checkbox {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--de7-brand-blue);
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
 .control-label {
@@ -856,13 +846,12 @@ body {
 /* ==========================================================================
    Tablet breakpoint
    ========================================================================== */
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .controls-section {
     grid-template-columns: 1fr 1fr;
   }
 
-  .control-group--search,
-  .control-group--actions {
+  .control-group--search {
     grid-column: 1 / -1;
   }
 

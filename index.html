@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Inventory Monitor</title>
-  <link rel="stylesheet" href="styles.css?v=8" />
-  <script src="js/product.js?v=8" defer></script>
-  <script src="js/api.js?v=8" defer></script>
-  <script src="js/i18n.js?v=8" defer></script>
-  <script src="js/app.js?v=8" defer></script>
+  <link rel="stylesheet" href="styles.css?v=9" />
+  <script src="js/product.js?v=9" defer></script>
+  <script src="js/api.js?v=9" defer></script>
+  <script src="js/i18n.js?v=9" defer></script>
+  <script src="js/app.js?v=9" defer></script>
 </head>
 <body>
   <header class="app-header">
@@ -99,6 +99,31 @@
           </select>
         </div>
 
+        <div class="control-group control-group--status">
+          <span class="control-label" id="status-filter-label" data-i18n="statusFilterLabel">Status</span>
+          <div class="status-dropdown" id="status-dropdown">
+            <button
+              type="button"
+              id="status-dropdown-btn"
+              class="control-select status-dropdown-trigger"
+              aria-haspopup="true"
+              aria-expanded="false"
+              aria-controls="status-dropdown-menu"
+              aria-labelledby="status-filter-label status-dropdown-text"
+            >
+              <span id="status-dropdown-text" class="status-dropdown-text" data-i18n="statusAll">All statuses</span>
+              <span class="status-dropdown-caret" aria-hidden="true"></span>
+            </button>
+            <div
+              id="status-dropdown-menu"
+              class="status-dropdown-menu"
+              role="group"
+              aria-labelledby="status-filter-label"
+              hidden
+            ></div>
+          </div>
+        </div>
+
         <div class="control-group">
           <label for="sort-select" class="control-label" data-i18n="sortLabel">Sort by</label>
           <select id="sort-select" class="control-select">
@@ -113,16 +138,6 @@
 
         <div class="control-group control-group--actions">
           <button type="button" id="reset-btn" class="btn btn-secondary" data-i18n="resetFilters">Reset filters</button>
-        </div>
-
-        <div class="control-group control-group--statuses">
-          <span class="control-label" id="status-filter-label" data-i18n="statusFilterLabel">Show statuses</span>
-          <div
-            id="status-filter-group"
-            class="status-filter-list"
-            role="group"
-            aria-labelledby="status-filter-label"
-          ></div>
         </div>
       </div>
     </section>
